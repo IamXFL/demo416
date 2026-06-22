@@ -1,0 +1,19 @@
+{
+  "name": "frontend-project",
+  "version": "1.0.0",
+  "description": "A simple front‑end project with HTML, CSS, and JavaScript, served locally for development.",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx http-server -c-1 -p 3000",
+    "dev": "node server.js"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "express": "^4.22.1",
+    "http-server": "^14.1.1"
+  },
+  "dependencies": {
+    "express-rate-limit": "^8.5.2"
+  }
+}

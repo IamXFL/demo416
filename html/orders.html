@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>订单管理</title>
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .nav-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #f8f9fa; padding: 0.8rem 1.2rem; border-radius: 10px;
+            margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.5rem;
+        }
+        .nav-bar .nav-title { font-weight: 700; color: #333; }
+        .nav-bar .nav-title i { color: #667eea; margin-right: 0.5rem; }
+        .nav-bar .nav-right { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+        .nav-bar .user-info { color: #666; font-size: 0.9rem; }
+        .btn-nav {
+            padding: 0.4rem 1rem; border-radius: 8px; font-size: 0.85rem;
+            font-weight: 600; cursor: pointer; text-decoration: none; border: none;
+            transition: opacity 0.2s;
+        }
+        .btn-nav:hover { opacity: 0.85; }
+
+        .filter-bar {
+            display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;
+            background: #f8f9fa; padding: 1rem 1.2rem; border-radius: 10px; margin-bottom: 1.5rem;
+        }
+        .filter-bar .filter-group { display: flex; flex-direction: column; gap: 0.2rem; }
+        .filter-bar .filter-group label { font-size: 0.8rem; font-weight: 600; color: #555; }
+        .filter-bar .filter-group input { padding: 0.4rem 0.7rem; border: 1px solid #ddd; border-radius: 6px; font-size: 0.9rem; }
+        .filter-bar .filter-group input:focus { outline: none; border-color: #667eea; }
+        .filter-bar button { padding: 0.45rem 1.2rem; }
+
+        .stats-section { margin-bottom: 1.5rem; }
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 0.8rem; margin-top: 0.5rem;
+        }
+        .stat-day {
+            background: #f8f9fa; border-radius: 8px; padding: 0.8rem;
+            text-align: center; border-left: 3px solid #667eea;
+        }
+        .stat-day .day-date { font-size: 0.8rem; color: #888; }
+        .stat-day .day-amount { font-size: 1.2rem; font-weight: bold; color: #28a745; margin-top: 0.2rem; }
+        .stat-day.today { border-left-color: #28a745; background: #e8f8e8; }
+        .stat-day .day-label { font-size: 0.7rem; background: #667eea; color: white; border-radius: 8px; padding: 0.1rem 0.4rem; display: inline-block; }
+
+        .table-container { overflow-x: auto; }
+        #ordersTable {
+            width: 100%; border-collapse: collapse; background: white;
+            border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        #ordersTable thead { background: #667eea; color: white; }
+        #ordersTable th { padding: 0.7rem 0.8rem; text-align: left; font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
+        #ordersTable td { padding: 0.6rem 0.8rem; border-bottom: 1px solid #eee; font-size: 0.85rem; }
+        #ordersTable tbody tr:hover { background: #f8f9fa; }
+        #ordersTable .text-right { text-align: right; }
+        #ordersTable .cost-cell { font-weight: 700; color: #28a745; }
+
+        .pagination {
+            display: flex; justify-content: center; align-items: center;
+            gap: 0.5rem; margin-top: 1.5rem; flex-wrap: wrap;
+        }
+        .pagination button {
+            padding: 0.4rem 0.8rem; border: 1px solid #ddd; border-radius: 6px;
+            background: white; cursor: pointer; font-size: 0.85rem; transition: all 0.2s;
+        }
+        .pagination button:hover:not(:disabled) { background: #667eea; color: white; border-color: #667eea; }
+        .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pagination .page-info { font-size: 0.9rem; color: #666; padding: 0 0.5rem; }
+
+        .empty-state { text-align: center; padding: 3rem; color: #999; }
+        .empty-state i { font-size: 3rem; margin-bottom: 0.5rem; }
+
+        .total-summary {
+            display: flex; gap: 2rem; justify-content: flex-end;
+            padding: 0.8rem 1rem; background: #f8f9fa; border-radius: 8px; margin-top: 0.5rem;
+        }
+        .total-summary .total-item { text-align: center; }
+        .total-summary .total-item .label { font-size: 0.8rem; color: #888; }
+        .total-summary .total-item .value { font-size: 1.3rem; font-weight: bold; color: #28a745; }
+
+        .date-nav {
+            display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;
+        }
+        .date-nav button {
+            background: none; border: 1px solid #ddd; border-radius: 6px;
+            padding: 0.3rem 0.8rem; cursor: pointer; font-size: 0.9rem;
+        }
+        .date-nav button:hover { background: #f0f0f0; }
+        .date-nav span { font-weight: 600; color: #333; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header class="header">
+        <h1><i class="fas fa-receipt"></i> 订单管理</h1>
+        <p class="subtitle">桌台订单记录与统计</p>
+    </header>
+
+    <main class="main-content">
+        <!-- 公共导航栏 -->
+        <div id="nav-placeholder"></div>
+
+        <!-- 统计卡片：最近7天 -->
+        <section class="stats-section">
+            <div class="date-nav">
+                <button onclick="loadStats(-1)"><i class="fas fa-chevron-left"></i> 前7天</button>
+                <span id="statsDateRange">最近7天</span>
+                <button onclick="loadStats(1)">后7天 <i class="fas fa-chevron-right"></i></button>
+                <button onclick="resetStats()" style="margin-left:auto;background:#667eea;color:white;border:none;">最近7天</button>
+            </div>
+            <div class="stats-grid" id="statsGrid"></div>
+        </section>
+
+        <!-- 筛选 -->
+        <div class="filter-bar">
+            <div class="filter-group">
+                <label>开始日期</label>
+                <input type="date" id="filterStart">
+            </div>
+            <div class="filter-group">
+                <label>结束日期</label>
+                <input type="date" id="filterEnd">
+            </div>
+            <button class="cta-button" style="padding:0.45rem 1.2rem;font-size:0.85rem;" onclick="searchOrders()">
+                <i class="fas fa-search"></i> 查询
+            </button>
+            <button style="padding:0.45rem 1.2rem;font-size:0.85rem;border:1px solid #ddd;border-radius:8px;background:white;cursor:pointer;" onclick="resetFilters()">
+                <i class="fas fa-undo"></i> 重置
+            </button>
+        </div>
+
+        <!-- 订单列表 -->
+        <section class="table-section">
+            <h2><i class="fas fa-list"></i> 订单列表 <span id="orderCount" style="font-size:0.9rem;color:#999;"></span></h2>
+            <div class="table-container">
+                <table id="ordersTable">
+                    <thead>
+                        <tr>
+                            <th>订单号</th>
+                            <th>桌台</th>
+                            <th>用户</th>
+                            <th>备注</th>
+                            <th>开始时间</th>
+                            <th>结束时间</th>
+                            <th>时长(小时)</th>
+                            <th>单价(元/时)</th>
+                            <th style="text-align:right;">金额(元)</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div id="totalSummary" class="total-summary" style="display:none;">
+                <div class="total-item">
+                    <div class="label">当前页合计</div>
+                    <div class="value" id="pageTotal">¥0.00</div>
+                </div>
+                <div class="total-item">
+                    <div class="label">筛选总金额</div>
+                    <div class="value" id="filterAmount">¥0.00</div>
+                </div>
+                <div class="total-item">
+                    <div class="label">筛选订单数</div>
+                    <div class="value" id="filterTotal">0 条</div>
+                </div>
+            </div>
+            <div class="pagination" id="pagination"></div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>© 2026 桌台管理系统</p>
+    </footer>
+</div>
+
+<script src="../js/nav.js?v=1"></script>
+<script src="../js/orders.js?v=1"></script>
+</body>
+</html>

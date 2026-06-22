@@ -1,0 +1,13 @@
+[
+  {
+    "id": 1,
+    "name": "测试订单桌",
+    "pricePerHour": 20,
+    "description": "测试",
+    "status": "available",
+    "startTime": "2026-06-22 20:54:27",
+    "endTime": "2026-06-22 20:54:29",
+    "cost": 0.02,
+    "durationHours": 0
+  }
+]

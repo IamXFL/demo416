@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>前端测试页面</title>
+</head>
+<body>
+    <h1>前端JS测试</h1>
+    
+    <div>
+        <h2>测试DOM元素查找</h2>
+        <button onclick="testDOM()">测试DOM查找</button>
+        <button onclick="testAPI()">测试API调用</button>
+    </div>
+    
+    <div id="results" style="margin-top: 20px; padding: 10px; border: 1px solid #ccc; background: #f5f5f5;">
+        测试结果将显示在这里...
+    </div>
+    
+    <script>
+        function log(msg) {
+            const results = document.getElementById('results');
+            results.innerHTML += `<div>${new Date().toLocaleTimeString()}: ${msg}</div>`;
+            console.log(msg);
+        }
+        
+        function testDOM() {
+            log('🔍 开始测试DOM元素查找...');
+            
+            const elements = [
+                'studentForm', 'studentId', 'name', 'chinese', 'math', 'english',
+                'cancelEdit', 'sortSelect', 'studentsTable'
+            ];
+            
+            elements.forEach(id => {
+                const el = document.getElementById(id);
+                log(`${id}: ${el ? '✅ 找到' : '❌ 未找到'}`);
+            });
+            
+            const tbody = document.querySelector('#studentsTable tbody');
+            log(`studentsTable tbody: ${tbody ? '✅ 找到' : '❌ 未找到'}`);
+        }
+        
+        async function testAPI() {
+            log('🌐 开始测试API调用...');
+            
+            try {
+                log('请求: GET /api/students');
+                const response = await fetch('/api/students');
+                log(`响应状态: ${response.status} ${response.statusText}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ 获取到 ${data.length} 条数据`);
+                    if (data.length > 0) {
+                        log(`第一条数据: ${JSON.stringify(data[0])}`);
+                    }
+                } else {
+                    log(`❌ 请求失败: ${response.status}`);
+                }
+            } catch (error) {
+                log(`❌ 请求异常: ${error.message}`);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -2,7 +2,7 @@
   {
     "id": 1,
     "orderNo": "ORD-20260622205429-001",
-    "userId": 2,
+    "userId": 1,
     "userName": "admin",
     "tableId": 1,
     "tableName": "测试订单桌",
@@ -12,5 +12,47 @@
     "endTime": "2026-06-22 20:54:29",
     "durationHours": 0,
     "cost": 0.02
+  },
+  {
+    "id": 2,
+    "orderNo": "ORD-20260622213423-002",
+    "userId": 2,
+    "userName": "user1",
+    "tableId": 1,
+    "tableName": "1号桌",
+    "pricePerHour": 99,
+    "description": "",
+    "startTime": "2026-06-22 20:37:41",
+    "endTime": "2026-06-22 21:34:23",
+    "durationHours": 0.95,
+    "cost": 93.56
+  },
+  {
+    "id": 3,
+    "orderNo": "ORD-20260622220705-003",
+    "userId": 2,
+    "userName": "小吴手工",
+    "tableId": 1,
+    "tableName": "1号桌",
+    "pricePerHour": 99,
+    "description": "",
+    "startTime": "2026-06-22 21:36:28",
+    "endTime": "2026-06-22 22:07:05",
+    "durationHours": 0.51,
+    "cost": 50.53
+  },
+  {
+    "id": 4,
+    "orderNo": "ORD-20260622220713-004",
+    "userId": 2,
+    "userName": "小吴手工",
+    "tableId": 2,
+    "tableName": "2号桌",
+    "pricePerHour": 10,
+    "description": "",
+    "startTime": "2026-06-22 20:20:17",
+    "endTime": "2026-06-22 22:07:13",
+    "durationHours": 1.78,
+    "cost": 17.82
   }
 ]

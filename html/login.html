@@ -110,9 +110,19 @@
     <div class="login-container">
         <div class="logo"><i class="fas fa-utensils"></i></div>
         <h1>桌台管理系统</h1>
-        <p class="subtitle">请登录以继续</p>
 
-        <form id="loginForm" autocomplete="off">
+        <!-- 切换标签 -->
+        <div style="display:flex;gap:0;margin-bottom:1.8rem;border-radius:8px;overflow:hidden;border:1px solid #e0e0e0;">
+            <button id="tabLogin" style="flex:1;padding:0.6rem;border:none;cursor:pointer;font-weight:600;font-size:0.95rem;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white;transition:all 0.3s;">
+                <i class="fas fa-sign-in-alt"></i> 登录
+            </button>
+            <button id="tabRegister" style="flex:1;padding:0.6rem;border:none;cursor:pointer;font-weight:600;font-size:0.95rem;background:#f0f0f0;color:#666;transition:all 0.3s;">
+                <i class="fas fa-user-plus"></i> 注册
+            </button>
+        </div>
+
+        <!-- 登录表单 -->
+        <form id="loginForm" autocomplete="off" style="display:block;">
             <div class="form-group">
                 <label for="phone"><i class="fas fa-phone"></i> 手机号</label>
                 <input type="tel" id="phone" placeholder="请输入手机号" required autofocus>
@@ -127,6 +137,29 @@
             <div class="error-msg" id="errorMsg"></div>
         </form>
 
+        <!-- 注册表单 -->
+        <form id="registerForm" autocomplete="off" style="display:none;">
+            <div class="form-group">
+                <label for="regPhone"><i class="fas fa-phone"></i> 手机号</label>
+                <input type="tel" id="regPhone" placeholder="请输入手机号" required>
+            </div>
+            <div class="form-group">
+                <label for="regUsername"><i class="fas fa-user"></i> 用户名</label>
+                <input type="text" id="regUsername" placeholder="给自己起个名字" required>
+            </div>
+            <div class="form-group">
+                <label for="regPassword"><i class="fas fa-lock"></i> 密码</label>
+                <input type="password" id="regPassword" placeholder="请设置密码" required>
+            </div>
+            <div style="background:#e8f8e8;border-radius:8px;padding:0.6rem 0.8rem;margin-bottom:1rem;font-size:0.85rem;color:#1a7a1a;text-align:center;">
+                <i class="fas fa-gift"></i> 注册即享 <strong>3 天免费试用</strong>
+            </div>
+            <button type="submit" class="login-btn" id="registerBtn" style="background:linear-gradient(135deg,#28a745,#20c997);">
+                <i class="fas fa-user-plus"></i> 注 册
+            </button>
+            <div class="error-msg" id="regErrorMsg"></div>
+        </form>
+
         <div class="info-text">
             <div>管理员：<span>13800000000</span> / <span>123456</span></div>
             <div>普通用户：<span>13800138000</span> / <span>123456</span></div>
@@ -134,10 +167,37 @@
     </div>
 
     <script>
+        // 切换登录/注册
+        const tabLogin = document.getElementById('tabLogin');
+        const tabRegister = document.getElementById('tabRegister');
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const errorMsg = document.getElementById('errorMsg');
+        const regErrorMsg = document.getElementById('regErrorMsg');
+
+        function showLogin() {
+            loginForm.style.display = 'block';
+            registerForm.style.display = 'none';
+            tabLogin.style.background = 'linear-gradient(135deg,#667eea 0%,#764ba2 100%)';
+            tabLogin.style.color = 'white';
+            tabRegister.style.background = '#f0f0f0';
+            tabRegister.style.color = '#666';
+        }
+        function showRegister() {
+            loginForm.style.display = 'none';
+            registerForm.style.display = 'block';
+            tabRegister.style.background = 'linear-gradient(135deg,#28a745,#20c997)';
+            tabRegister.style.color = 'white';
+            tabLogin.style.background = '#f0f0f0';
+            tabLogin.style.color = '#666';
+        }
+        tabLogin.addEventListener('click', showLogin);
+        tabRegister.addEventListener('click', showRegister);
+
+        // ---------- 登录 ---------- //
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = document.getElementById('loginBtn');
-            const errorMsg = document.getElementById('errorMsg');
             const phone = document.getElementById('phone').value.trim();
             const password = document.getElementById('password').value.trim();
 
@@ -189,6 +249,58 @@
         // 按回车提交
         document.getElementById('password').addEventListener('keydown', (e) => {
             if (e.key === 'Enter') document.getElementById('loginForm').dispatchEvent(new Event('submit'));
+        });
+
+        // ---------- 注册 ---------- //
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('registerBtn');
+            const phone = document.getElementById('regPhone').value.trim();
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value.trim();
+
+            if (!phone || !password || !username) {
+                regErrorMsg.textContent = '请填写所有字段';
+                return;
+            }
+            if (!/^1\d{10}$/.test(phone)) {
+                regErrorMsg.textContent = '手机号格式不正确';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 注册中...';
+            regErrorMsg.textContent = '';
+
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone, username, password })
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    regErrorMsg.textContent = data.error || '注册失败';
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-user-plus"></i> 注 册';
+                    return;
+                }
+
+                // 注册成功，保存 token 并跳转
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('user', JSON.stringify(data.user));
+                window.location.href = '/tables.html';
+            } catch (err) {
+                regErrorMsg.textContent = '网络错误，请检查服务器连接';
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-user-plus"></i> 注 册';
+            }
+        });
+
+        // 注册页按回车提交
+        document.getElementById('regPassword').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') document.getElementById('registerForm').dispatchEvent(new Event('submit'));
         });
     </script>
 </body>

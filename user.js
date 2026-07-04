@@ -136,6 +136,81 @@ router.post('/api/login', (req, res) => {
     });
 });
 
+// ---------- 用户注册 (公开) ---------- //
+router.post('/api/register', (req, res) => {
+    console.log('📝 注册请求:', req.body.phone);
+    const { phone, password, username } = req.body;
+
+    if (!phone || !password || !username) {
+        return res.status(400).json({ error: '手机号、密码、用户名都不能为空' });
+    }
+
+    if (!/^1\d{10}$/.test(phone)) {
+        return res.status(400).json({ error: '手机号格式不正确' });
+    }
+
+    const users = loadUsers();
+    if (users.find(u => u.phone === phone)) {
+        return res.status(400).json({ error: '该手机号已注册' });
+    }
+    if (users.find(u => u.username === username)) {
+        return res.status(400).json({ error: '用户名已存在' });
+    }
+
+    const maxId = users.reduce((max, u) => Math.max(max, u.id), 0);
+    const now = new Date();
+    const expireDate = new Date(now);
+    expireDate.setDate(expireDate.getDate() + 3); // 默认3天有效期
+
+    const pad = n => String(n).padStart(2, '0');
+    const expireTime = `${expireDate.getFullYear()}-${pad(expireDate.getMonth()+1)}-${pad(expireDate.getDate())} ${pad(expireDate.getHours())}:${pad(expireDate.getMinutes())}:${pad(expireDate.getSeconds())}`;
+
+    const newUser = {
+        id: maxId + 1,
+        username,
+        password,
+        role: 'user',
+        phone,
+        email: '',
+        expire_time: expireTime,
+        created_at: new Date().toISOString().replace('T', ' ').substring(0, 19)
+    };
+
+    users.push(newUser);
+    saveUsers(users);
+
+    // 创建用户桌台数据目录
+    const userDir = path.join(__dirname, 'data', 'user', String(newUser.id));
+    const userTableFile = path.join(userDir, 'table.json');
+    const userOrderFile = path.join(userDir, 'order.json');
+    try {
+        fs.mkdirSync(userDir, { recursive: true });
+        if (!fs.existsSync(userTableFile)) {
+            fs.writeFileSync(userTableFile, '[]', 'utf-8');
+        }
+        if (!fs.existsSync(userOrderFile)) {
+            fs.writeFileSync(userOrderFile, '[]', 'utf-8');
+        }
+    } catch (e) {
+        console.error('创建用户目录失败:', e.message);
+    }
+
+    // 注册后自动登录，返回 token
+    const token = generateToken(newUser);
+    console.log(`🎉 新用户注册成功: ${username}, 手机号: ${phone}, 有效期至: ${expireTime}`);
+    res.status(201).json({
+        token,
+        user: {
+            id: newUser.id,
+            username: newUser.username,
+            role: newUser.role,
+            phone: newUser.phone,
+            email: newUser.email,
+            expire_time: newUser.expire_time
+        }
+    });
+});
+
 // ---------- 用户管理 (Admin only) ---------- //
 
 // 获取所有用户
@@ -191,10 +266,14 @@ router.post('/api/users', authMiddleware, adminMiddleware, (req, res) => {
     // 创建用户的桌台数据目录
     const userDir = path.join(__dirname, 'data', 'user', String(newUser.id));
     const userTableFile = path.join(userDir, 'table.json');
+    const userOrderFile = path.join(userDir, 'order.json');
     try {
         fs.mkdirSync(userDir, { recursive: true });
         if (!fs.existsSync(userTableFile)) {
             fs.writeFileSync(userTableFile, '[]', 'utf-8');
+        }
+        if (!fs.existsSync(userOrderFile)) {
+            fs.writeFileSync(userOrderFile, '[]', 'utf-8');
         }
     } catch (e) {
         console.error('创建用户目录失败:', e.message);

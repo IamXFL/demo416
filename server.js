@@ -66,6 +66,16 @@ const tableLimiter = rateLimit({
 app.use('/api/login', loginLimiter);
 app.use('/api/tables', tableLimiter);
 
+// 注册接口限流 — 防批量注册（1小时5次）
+const registerLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    message: { error: '注册过于频繁，请 1 小时后再试' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+app.use('/api/register', registerLimiter);
+
 // 引入用户认证模块
 const { router: userRouter, authMiddleware } = require('./user');
 app.use(userRouter);
@@ -98,12 +108,15 @@ function saveUserTables(userId, tables) {
     }
 }
 
-// ---------- 订单数据 ---------- //
-const ORDER_FILE = path.join(__dirname, 'data', 'order.json');
+// ---------- 订单数据（按用户隔离） ---------- //
+function getUserOrderFile(userId) {
+    return path.join(__dirname, 'data', 'user', String(userId), 'order.json');
+}
 
-function loadOrders() {
+function loadUserOrders(userId) {
+    const file = getUserOrderFile(userId);
     try {
-        const raw = fs.readFileSync(ORDER_FILE, 'utf-8');
+        const raw = fs.readFileSync(file, 'utf-8');
         const data = JSON.parse(raw);
         return Array.isArray(data) ? data : [];
     } catch (e) {
@@ -111,11 +124,11 @@ function loadOrders() {
     }
 }
 
-function saveOrders(orders) {
+function saveUserOrders(userId, orders) {
+    const file = getUserOrderFile(userId);
     try {
-        fs.mkdirSync(path.dirname(ORDER_FILE), { recursive: true });
-        fs.writeFileSync(ORDER_FILE, JSON.stringify(orders, null, 2), 'utf-8');
-        console.log(`✅ 订单数据已保存, 共 ${orders.length} 条`);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, JSON.stringify(orders, null, 2), 'utf-8');
     } catch (error) {
         console.error(`❌ 保存订单数据失败: ${error.message}`);
         throw error;
@@ -227,8 +240,8 @@ app.post('/api/tables/:id/end', authMiddleware, (req, res) => {
 
     saveUserTables(req.currentUser.id, tables);
 
-    // 生成订单
-    const orders = loadOrders();
+    // 生成订单（按用户隔离）
+    const orders = loadUserOrders(req.currentUser.id);
     const maxOrderId = orders.reduce((max, o) => Math.max(max, o.id), 0);
     const orderNo = `ORD-${formatTime(now).replace(/[-: ]/g, '').substring(0, 14)}-${String(maxOrderId + 1).padStart(3, '0')}`;
     const newOrder = {
@@ -246,7 +259,7 @@ app.post('/api/tables/:id/end', authMiddleware, (req, res) => {
         cost: table.cost
     };
     orders.push(newOrder);
-    saveOrders(orders);
+    saveUserOrders(req.currentUser.id, orders);
 
     console.log(`🧾 订单已生成: ${orderNo}, 桌台 "${table.name}", 费用 ¥${table.cost}`);
     res.json({ ...table, order: newOrder });
@@ -256,7 +269,7 @@ app.post('/api/tables/:id/end', authMiddleware, (req, res) => {
 
 // 获取订单列表（支持分页、日期筛选、按结束时间倒序）
 app.get('/api/orders', authMiddleware, (req, res) => {
-    let orders = loadOrders();
+    let orders = loadUserOrders(req.currentUser.id);
 
     // 日期筛选
     const { startDate, endDate, page = 1, pageSize = 20 } = req.query;
@@ -282,7 +295,7 @@ app.get('/api/orders', authMiddleware, (req, res) => {
 
 // 获取订单统计（按天汇总金额）
 app.get('/api/orders/stats', authMiddleware, (req, res) => {
-    const orders = loadOrders();
+    const orders = loadUserOrders(req.currentUser.id);
     const { days = 7 } = req.query;
     const numDays = parseInt(days);
 
